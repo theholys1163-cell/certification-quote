@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인증 비용 견적서</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background: #eef0f5;
+            color: #222;
+            padding: 24px 16px 60px;
+        }
+        .container { max-width: 860px; margin: 0 auto; }
+
+        h1 {
+            text-align: center;
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a237e;
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        /* 헤더 카드 */
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px 24px;
+            margin-bottom: 14px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.08);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1a237e;
+            border-bottom: 2px solid #e8eaf6;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .header-row {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .field-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .field-group label {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            color: #444;
+        }
+        .field-group input[type="text"],
+        .field-group input[type="number"] {
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .field-group input:focus { border-color: #3949ab; }
+        #modelName { width: 240px; }
+        #quantity { width: 70px; text-align: center; }
+        .date-text { font-size: 13px; color: #888; margin-left: auto; }
+
+        /* 항목 행 */
+        .item-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 10px 4px;
+            border-bottom: 1px solid #f3f3f3;
+            transition: background 0.15s;
+            border-radius: 4px;
+            gap: 12px;
+        }
+        .item-row:last-child { border-bottom: none; }
+        .item-row:hover { background: #f9f9ff; }
+        .item-row.checked { background: #f0f4ff; }
+
+        .item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .item-left input[type="checkbox"] {
+            width: 17px; height: 17px;
+            cursor: pointer;
+            accent-color: #3949ab;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        .item-left label {
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .item-label-wrap { display: flex; flex-direction: column; gap: 2px; }
+        .item-desc {
+            font-size: 11.5px;
+            color: #aaa;
+            line-height: 1.4;
+        }
+        .item-price {
+            font-size: 14px;
+            color: #aaa;
+            min-width: 120px;
+            text-align: right;
+            transition: color 0.2s;
+            white-space: nowrap;
+            padding-top: 1px;
+        }
+        .item-price.on { color: #1a237e; font-weight: 700; }
+
+        /* 승인비용 라디오 */
+        .approval-section { padding: 10px 4px 4px; }
+        .approval-label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 8px; }
+        .radio-group { display: flex; gap: 20px; flex-wrap: wrap; }
+        .radio-item {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 14px; cursor: pointer;
+        }
+        .radio-item input[type="radio"] {
+            width: 16px; height: 16px;
+            cursor: pointer;
+            accent-color: #3949ab;
+        }
+        .radio-item.active { color: #1a237e; font-weight: 700; }
+
+        .note {
+            font-size: 12px;
+            color: #999;
+            padding: 6px 4px 0;
+        }
+
+        /* 합계 카드 */
+        .summary-card {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            border-radius: 10px;
+            padding: 22px 24px;
+            margin-bottom: 14px;
+            color: white;
+            box-shadow: 0 4px 16px rgba(26,35,126,0.25);
+        }
+        .summary-title {
+            font-size: 15px;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.25);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 14px;
+        }
+        .summary-row .label { opacity: 0.85; }
+        .summary-row .amount { font-weight: 600; }
+        .summary-divider {
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            margin: 10px 0;
+        }
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            font-weight: 800;
+            padding-top: 2px;
+        }
+        .summary-vat {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            opacity: 0.7;
+            padding: 4px 0;
+        }
+        .empty-msg {
+            text-align: center;
+            opacity: 0.5;
+            font-size: 13px;
+            padding: 10px 0 4px;
+        }
+        .summary-group-title {
+            font-size: 12px;
+            font-weight: 700;
+            opacity: 0.6;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 0 4px;
+        }
+        .summary-group-title:first-child { padding-top: 0; }
+        .summary-subtotal {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 700;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            padding: 5px 8px;
+            margin: 4px 0 6px;
+        }
+
+        /* 버튼 */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 4px;
+        }
+        .btn {
+            padding: 13px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .btn:active { transform: translateY(0); }
+        .btn-copy { background: #2e7d32; color: #fff; }
+        .btn-excel { background: #1565c0; color: #fff; }
+
+        /* 토스트 */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: rgba(30,30,30,0.92);
+            color: #fff;
+            padding: 12px 26px;
+            border-radius: 24px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.25s, transform 0.25s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* 수량 뱃지 */
+        .qty-badge {
+            font-size: 11px;
+            background: #e8eaf6;
+            color: #3949ab;
+            border-radius: 4px;
+            padding: 2px 6px;
+            margin-left: 6px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>인증 비용 견적서</h1>
+
+    <!-- 기본 정보 -->
+    <div class="card">
+        <div class="header-row">
+            <div class="field-group">
+                <label for="modelName">모델명</label>
+                <input type="text" id="modelName" placeholder="모델명 입력" oninput="calc()">
+            </div>
+            <div class="date-text">견적일: <strong id="today"></strong></div>
+        </div>
+    </div>
+
+    <!-- 1. 적합성평가 -->
+    <div class="card">
+        <div class="card-title">1. 적합성평가</div>
+
+        <div class="item-row" id="row_emc_info">
+            <div class="item-left">
+                <input type="checkbox" id="emc_info" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="emc_info">EMC (정보)</label>
+                    <span class="item-desc">일반적인 전자파 시험, 모든 기기에 해당 · 예) 월패드, 게이트웨이, 로비폰, 스마트스위치, 에너지미터, 현관카메라 등</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_emc_info">1,150,000원</div>
+        </div>
+        <div class="item-row" id="row_emc_wireless">
+            <div class="item-left">
+                <input type="checkbox" id="emc_wireless" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="emc_wireless">EMC (무선)</label>
+                    <span class="item-desc">WiFi, Bluetooth, 도플러 센서 등 무선 기능 포함 기기의 전자파 시험 · 예) WiFi 모듈, BLE 모듈 등</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_emc_wireless">1,150,000원</div>
+        </div>
+        <div class="item-row" id="row_rf_rfid">
+            <div class="item-left">
+                <input type="checkbox" id="rf_rfid" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="rf_rfid">RF_RFID</label>
+                    <span class="item-desc">RFID 등 무선주파수 활용 기기 시험 · 예) RF카드 단말기, 스마트 태그 등</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_rf_rfid">900,000원</div>
+        </div>
+        <div class="item-row" id="row_telecom">
+            <div class="item-left">
+                <input type="checkbox" id="telecom" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="telecom">Telecom (유선시험_PSTN)</label>
+                    <span class="item-desc">PSTN 기능이 있는 모든 기기 · 예) A40I 대외향 월패드, IGW-300 등</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_telecom">700,000원</div>
+        </div>
+        <div class="item-row" id="row_emc_add">
+            <div class="item-left">
+                <input type="checkbox" id="emc_add" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="emc_add">EMC 추가 (음압/잡음전력_PSTN)</label>
+                    <span class="item-desc">PSTN 기능이 있는 모든 기기 · 예) A40I 대외향 월패드, IGW-300 등</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_emc_add">100,000원</div>
+        </div>
+
+        <div class="approval-section">
+            <div class="approval-label">승인비용 (적합등록)</div>
+            <span class="item-desc" style="display:block; margin-bottom:8px;">시험 완료 후 국립전파연구원에 적합등록 신청 시 발생하는 수수료</span>
+            <div class="radio-group">
+                <label class="radio-item" id="rl_none">
+                    <input type="radio" name="approval" value="0" checked onchange="calc()">
+                    없음
+                </label>
+                <label class="radio-item" id="rl_new">
+                    <input type="radio" name="approval" value="95700" onchange="calc()">
+                    신규 — 95,700원
+                </label>
+                <label class="radio-item" id="rl_change">
+                    <input type="radio" name="approval" value="55200" onchange="calc()">
+                    변경 — 55,200원
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 공급자적합성 -->
+    <div class="card">
+        <div class="card-title">2. 공급자적합성</div>
+        <div class="item-row" id="row_soc_test">
+            <div class="item-left">
+                <input type="checkbox" id="soc_test" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="soc_test">시험 및 성적서 발행</label>
+                    <span class="item-desc">제조·수입자가 시험기관에 의뢰하여 적합성을 확인하는 방식 · 예) PSTN 포트가 내장된 월패드, IGW-300</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_soc_test">1,300,000원</div>
+        </div>
+        <div class="item-row" id="row_soc_reg">
+            <div class="item-left">
+                <input type="checkbox" id="soc_reg" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="soc_reg">성적서 등록 수수료</label>
+                    <span class="item-desc">시험 여부와 무관하게 성적서를 등록할 경우 반드시 발생 · 고정 10,000원 (부가세 별도)</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_soc_reg">10,000원</div>
+        </div>
+        <div class="item-row" id="row_soc_reissue">
+            <div class="item-left">
+                <input type="checkbox" id="soc_reissue" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="soc_reissue">성적서 재발행</label>
+                    <span class="item-desc">동일 정격의 아답터 추가 등 조건에 부합하는 경우</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_soc_reissue">400,000원</div>
+        </div>
+    </div>
+
+    <!-- 3. 대기전력저감프로그램 -->
+    <div class="card">
+        <div class="card-title">3. 대기전력저감프로그램</div>
+        <div class="item-row" id="row_standby">
+            <div class="item-left">
+                <input type="checkbox" id="standby" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="standby">시험 및 성적서 발행</label>
+                    <span class="item-desc">모든 월패드</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_standby">400,000원</div>
+        </div>
+    </div>
+
+    <!-- 4. TTA Tested -->
+    <div class="card">
+        <div class="card-title">4. TTA Tested</div>
+        <div class="item-row" id="row_tta">
+            <div class="item-left">
+                <input type="checkbox" id="tta" onchange="calc()">
+                <div class="item-label-wrap">
+                    <label for="tta">시험 및 성적서 발행</label>
+                    <span class="item-desc">모든 월패드</span>
+                </div>
+            </div>
+            <div class="item-price" id="p_tta">5,944,000원</div>
+        </div>
+    </div>
+
+    <!-- 견적 합계 -->
+    <div class="summary-card">
+        <div class="summary-title">견적 합계</div>
+        <div id="summaryItems">
+            <div class="empty-msg">항목을 선택하면 견적이 계산됩니다.</div>
+        </div>
+        <hr class="summary-divider">
+        <div class="summary-vat">
+            <span>공급가액 (부가세 별도)</span>
+            <span id="totalExVat">0원</span>
+        </div>
+        <div class="summary-vat">
+            <span>부가세 10%</span>
+            <span id="vatAmount">0원</span>
+        </div>
+        <div class="summary-total">
+            <span>최종 합계 (VAT 포함)</span>
+            <span id="totalIncVat">0원</span>
+        </div>
+    </div>
+
+    <!-- 버튼 -->
+    <div class="btn-row">
+        <button class="btn btn-copy" onclick="copyQuote()">클립보드 복사</button>
+        <button class="btn btn-excel" onclick="exportExcel().catch(e=>showToast('저장 실패: '+e.message))">엑셀 저장</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // 오늘 날짜
+    const d = new Date();
+    const todayStr = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+    document.getElementById('today').textContent = todayStr;
+
+    const checkItems = [
+        { id: 'emc_info',    label: 'EMC (정보)',                         price: 1150000, group: '적합성평가' },
+        { id: 'emc_wireless',label: 'EMC (무선)',                         price: 1150000, group: '적합성평가' },
+        { id: 'rf_rfid',     label: 'RF_RFID',                            price: 900000,  group: '적합성평가' },
+        { id: 'telecom',     label: 'Telecom (유선시험_PSTN)',            price: 700000,  group: '적합성평가' },
+        { id: 'emc_add',     label: 'EMC 추가 (음압/잡음전력_PSTN)',     price: 100000,  group: '적합성평가' },
+        { id: 'soc_test',    label: '공급자적합성 — 시험',                price: 1300000, group: '공급자적합성' },
+        { id: 'soc_reg',      label: '공급자적합성 — 성적서 등록 수수료', price: 10000,   group: '공급자적합성' },
+        { id: 'soc_reissue',  label: '공급자적합성 — 성적서 재발행',      price: 400000,  group: '공급자적합성' },
+        { id: 'standby',     label: '대기전력저감프로그램 — 시험',        price: 400000,  group: '대기전력저감프로그램' },
+        { id: 'tta',         label: 'TTA Tested — 시험',                  price: 5944000, group: 'TTA Tested' },
+    ];
+
+    function fmt(n) {
+        return n.toLocaleString('ko-KR') + '원';
+    }
+
+    const groupOrder = ['적합성평가', '공급자적합성', '대기전력저감프로그램', 'TTA Tested'];
+
+    function calc() {
+        let total = 0;
+
+        // 그룹별 데이터 구조
+        const groups = {};
+        groupOrder.forEach(g => groups[g] = { rows: [], subtotal: 0 });
+
+        // 체크박스 항목 처리
+        checkItems.forEach(item => {
+            const el = document.getElementById(item.id);
+            const row = document.getElementById('row_' + item.id);
+            const priceEl = document.getElementById('p_' + item.id);
+            if (el.checked) {
+                total += item.price;
+                groups[item.group].subtotal += item.price;
+                groups[item.group].rows.push({ label: item.label, total: item.price });
+                row.classList.add('checked');
+                priceEl.classList.add('on');
+                priceEl.textContent = fmt(item.price);
+            } else {
+                row.classList.remove('checked');
+                priceEl.classList.remove('on');
+                priceEl.textContent = fmt(item.price);
+            }
+        });
+
+        // 승인비용 (수량 무관, 적합성평가 그룹)
+        const approvalVal = parseInt(document.querySelector('input[name="approval"]:checked').value);
+        ['rl_none','rl_new','rl_change'].forEach(id => document.getElementById(id).classList.remove('active'));
+        if (approvalVal > 0) {
+            total += approvalVal;
+            groups['적합성평가'].subtotal += approvalVal;
+            const labelText = approvalVal === 95700 ? '승인비용 (적합등록_신규)' : '승인비용 (적합등록_변경)';
+            groups['적합성평가'].rows.push({ label: labelText, total: approvalVal });
+            document.getElementById(approvalVal === 95700 ? 'rl_new' : 'rl_change').classList.add('active');
+        } else {
+            document.getElementById('rl_none').classList.add('active');
+        }
+
+        // 합계 계산
+        const vat = Math.round(total * 0.1);
+        const totalWithVat = total + vat;
+
+        // 요약 렌더링 (그룹별)
+        const summaryEl = document.getElementById('summaryItems');
+        const activeGroups = groupOrder.filter(g => groups[g].rows.length > 0);
+
+        if (activeGroups.length === 0) {
+            summaryEl.innerHTML = '<div class="empty-msg">항목을 선택하면 견적이 계산됩니다.</div>';
+        } else {
+            summaryEl.innerHTML = activeGroups.map(gName => {
+                const g = groups[gName];
+                const itemsHTML = g.rows.map(r => `
+                    <div class="summary-row">
+                        <span class="label" style="padding-left:8px;">· ${r.label}</span>
+                        <span class="amount">${fmt(r.total)}</span>
+                    </div>
+                `).join('');
+                const subtotalHTML = g.rows.length > 1
+                    ? `<div class="summary-subtotal"><span>소계 (${gName})</span><span>${fmt(g.subtotal)}</span></div>`
+                    : `<div style="margin-bottom:6px;"></div>`;
+                return `<div class="summary-group-title">${gName}</div>${itemsHTML}${subtotalHTML}`;
+            }).join('');
+        }
+
+        document.getElementById('totalExVat').textContent = fmt(total);
+        document.getElementById('vatAmount').textContent = fmt(vat);
+        document.getElementById('totalIncVat').textContent = fmt(totalWithVat);
+
+        return { groups, activeGroups, total, vat, totalWithVat };
+    }
+
+    function getQuoteText() {
+        const model = document.getElementById('modelName').value.trim() || '(모델명 미입력)';
+        const { groups, activeGroups, total, vat, totalWithVat } = calc();
+
+        let t = '';
+        t += '[ 인증 비용 견적서 ]\n';
+        t += `모델명 : ${model}\n`;
+        t += `견적일 : ${todayStr}\n`;
+        t += '─'.repeat(52) + '\n';
+
+        if (activeGroups.length === 0) {
+            t += '(선택된 항목 없음)\n';
+        } else {
+            activeGroups.forEach(gName => {
+                const g = groups[gName];
+                t += `▶ ${gName}\n`;
+                g.rows.forEach(r => {
+                    const label = `  · ${r.label}`;
+                    t += `${label.padEnd(40, ' ')} ${fmt(r.total)}\n`;
+                });
+                if (g.rows.length > 1) {
+                    t += `${'  소계'.padEnd(40, ' ')} ${fmt(g.subtotal)}\n`;
+                }
+                t += '\n';
+            });
+        }
+
+        t += '─'.repeat(52) + '\n';
+        t += `${'공급가액 합계'.padEnd(38, ' ')} ${fmt(total)}\n`;
+        t += `${'부가세 (10%)'.padEnd(38, ' ')} ${fmt(vat)}\n`;
+        t += '═'.repeat(52) + '\n';
+        t += `${'최종 합계 (VAT 포함)'.padEnd(38, ' ')} ${fmt(totalWithVat)}\n`;
+        return t;
+    }
+
+    function copyQuote() {
+        const text = getQuoteText();
+        navigator.clipboard.writeText(text)
+            .then(() => showToast('클립보드에 복사되었습니다!'))
+            .catch(() => {
+                // fallback
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('클립보드에 복사되었습니다!');
+            });
+    }
+
+    async function exportExcel() {
+        const model = document.getElementById('modelName').value.trim() || '견적서';
+        const { groups, activeGroups, total, vat, totalWithVat } = calc();
+        const safeModel = model.replace(/[\\/:*?"<>|]/g, '_');
+
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('견적서');
+
+        ws.columns = [
+            { width: 38 },
+            { width: 8 },
+            { width: 14 },
+            { width: 14 },
+            { width: 14 },
+        ];
+
+        const COLORS = {
+            navy:    'FF1A237E',
+            navyBg:  'FFE8EAF6',
+            groupBg: 'FFDCE3F1',
+            itemBg:  'FFFFFFFF',
+            totalBg: 'FF1A237E',
+            vatBg:   'FFF5F5F5',
+            finalBg: 'FFE8EAF6',
+            white:   'FFFFFFFF',
+            black:   'FF222222',
+            gray:    'FF666666',
+        };
+
+        const thin = { style: 'thin', color: { argb: 'FFBDBDBD' } };
+        const medium = { style: 'medium', color: { argb: 'FF9E9E9E' } };
+        const border = { top: thin, left: thin, bottom: thin, right: thin };
+        const borderMedium = { top: medium, left: medium, bottom: medium, right: medium };
+
+        function styleCell(cell, { bg, bold, color, size, halign = 'center', numFmt } = {}) {
+            if (bg) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            cell.font = { bold: !!bold, color: { argb: color || COLORS.black }, size: size || 10, name: '맑은 고딕' };
+            cell.alignment = { vertical: 'middle', horizontal: halign, wrapText: false };
+            cell.border = border;
+            if (numFmt) cell.numFmt = numFmt;
+        }
+
+        function addStyledRow(values, rowOpts = {}, cellOpts = []) {
+            const row = ws.addRow(values);
+            row.height = rowOpts.height || 20;
+            row.eachCell({ includeEmpty: true }, (cell, col) => {
+                const perCell = cellOpts[col - 1] || {};
+                styleCell(cell, { ...rowOpts, ...perCell });
+            });
+            return row;
+        }
+
+        // ── 제목 ──
+        ws.mergeCells('A1:E1');
+        const titleCell = ws.getCell('A1');
+        titleCell.value = '인증 비용 견적서';
+        titleCell.font = { bold: true, size: 14, name: '맑은 고딕', color: { argb: COLORS.navy } };
+        titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8F9FF' } };
+        ws.getRow(1).height = 32;
+
+        ws.addRow([]);
+
+        // ── 모델명 / 견적일 ──
+        ws.mergeCells('B2:E2'); ws.mergeCells('B3:E3');
+        [[`모델명`, model], [`견적일`, todayStr]].forEach(([label, val], i) => {
+            const r = ws.getRow(i + 2);
+            r.height = 18;
+            const cA = r.getCell(1); cA.value = label;
+            styleCell(cA, { bold: true, bg: COLORS.navyBg, color: COLORS.navy, halign: 'center' });
+            const cB = r.getCell(2); cB.value = val;
+            styleCell(cB, { halign: 'left', bg: COLORS.itemBg });
+        });
+
+        ws.addRow([]);
+
+        // ── 헤더 ──
+        addStyledRow(
+            ['구분', '수량', '단가(원)', '금액(원)', '비고'],
+            { height: 24, bg: COLORS.navy, bold: true, color: COLORS.white }
+        );
+
+        // ── 모델 총괄 행 ──
+        const modelRowData = [`1.  ${model} 인증 비용`, '-', '-', total, ''];
+        const modelRow = ws.addRow(modelRowData);
+        modelRow.height = 22;
+        modelRow.eachCell({ includeEmpty: true }, (cell, col) => {
+            styleCell(cell, {
+                bg: COLORS.groupBg, bold: true, color: COLORS.navy,
+                numFmt: col === 4 ? '#,##0' : undefined,
+                halign: col === 1 ? 'left' : 'center'
+            });
+        });
+
+        // ── 그룹별 ──
+        const groupPrefix = ['가', '나', '다', '라'];
+        activeGroups.forEach((gName, gi) => {
+            const g = groups[gName];
+
+            // 그룹 헤더
+            const gRow = ws.addRow([`     ${groupPrefix[gi]}.  ${gName}`, '-', '-', g.subtotal, '']);
+            gRow.height = 21;
+            gRow.eachCell({ includeEmpty: true }, (cell, col) => {
+                styleCell(cell, {
+                    bg: 'FFF0F2FA', bold: true, color: COLORS.navy,
+                    numFmt: col === 4 ? '#,##0' : undefined,
+                    halign: col === 1 ? 'left' : 'center'
+                });
+            });
+
+            // 항목 행
+            g.rows.forEach((r, i) => {
+                const iRow = ws.addRow([`          ${i + 1})  ${r.label}`, 1, r.total, r.total, '']);
+                iRow.height = 20;
+                iRow.eachCell({ includeEmpty: true }, (cell, col) => {
+                    styleCell(cell, {
+                        bg: COLORS.itemBg,
+                        numFmt: col >= 3 && col <= 4 ? '#,##0' : undefined,
+                        halign: col === 1 ? 'left' : 'center'
+                    });
+                });
+            });
+        });
+
+        // ── 합계 ──
+        const sumRow = ws.addRow(['총계', '', '', total, '부가세 별도']);
+        sumRow.height = 24;
+        sumRow.eachCell({ includeEmpty: true }, (cell, col) => {
+            styleCell(cell, {
+                bg: COLORS.totalBg, bold: true, color: COLORS.white,
+                numFmt: col === 4 ? '#,##0' : undefined,
+                halign: col === 1 || col === 5 ? 'center' : 'center'
+            });
+            cell.border = borderMedium;
+        });
+
+        // ── 부가세 ──
+        const vatRow = ws.addRow(['부가세 (10%)', '', '', vat, '']);
+        vatRow.height = 20;
+        vatRow.eachCell({ includeEmpty: true }, (cell, col) => {
+            styleCell(cell, {
+                bg: COLORS.vatBg, color: COLORS.gray,
+                numFmt: col === 4 ? '#,##0' : undefined,
+                halign: col === 1 ? 'left' : 'center'
+            });
+        });
+
+        // ── VAT 포함 최종 ──
+        const finalRow = ws.addRow(['최종 합계 (VAT 포함)', '', '', totalWithVat, '']);
+        finalRow.height = 22;
+        finalRow.eachCell({ includeEmpty: true }, (cell, col) => {
+            styleCell(cell, {
+                bg: COLORS.finalBg, bold: true, color: COLORS.navy,
+                numFmt: col === 4 ? '#,##0' : undefined,
+                halign: col === 1 ? 'left' : 'center'
+            });
+        });
+
+        // ── 저장 ──
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeModel}_인증견적서_${todayStr.replace(/\./g, '')}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('엑셀 저장 완료!');
+    }
+
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    // 초기 계산
+    calc();
+</script>
+</body>
+</html>
