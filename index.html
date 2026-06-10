@@ -142,6 +142,19 @@
             color: #999;
             padding: 6px 4px 0;
         }
+        .card-subtotal {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding: 8px 12px;
+            background: #e8eaf6;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1a237e;
+        }
+        .card-subtotal.hidden { display: none; }
 
         /* 합계 카드 */
         .summary-card {
@@ -353,6 +366,10 @@
                 </label>
             </div>
         </div>
+        <div class="card-subtotal hidden" id="cst_emc">
+            <span>적합성평가 소계</span>
+            <span id="cstv_emc"></span>
+        </div>
     </div>
 
     <!-- 2. 공급자적합성 -->
@@ -388,6 +405,10 @@
             </div>
             <div class="item-price" id="p_soc_reissue">400,000원</div>
         </div>
+        <div class="card-subtotal hidden" id="cst_soc">
+            <span>공급자적합성 소계</span>
+            <span id="cstv_soc"></span>
+        </div>
     </div>
 
     <!-- 3. 대기전력저감프로그램 -->
@@ -403,6 +424,10 @@
             </div>
             <div class="item-price" id="p_standby">400,000원</div>
         </div>
+        <div class="card-subtotal hidden" id="cst_standby">
+            <span>대기전력저감프로그램 소계</span>
+            <span id="cstv_standby"></span>
+        </div>
     </div>
 
     <!-- 4. TTA Tested -->
@@ -417,6 +442,10 @@
                 </div>
             </div>
             <div class="item-price" id="p_tta">5,944,000원</div>
+        </div>
+        <div class="card-subtotal hidden" id="cst_tta">
+            <span>TTA Tested 소계</span>
+            <span id="cstv_tta"></span>
         </div>
     </div>
 
@@ -533,9 +562,7 @@
                         <span class="amount">${fmt(r.total)}</span>
                     </div>
                 `).join('');
-                const subtotalHTML = g.rows.length > 1
-                    ? `<div class="summary-subtotal"><span>소계 (${gName})</span><span>${fmt(g.subtotal)}</span></div>`
-                    : `<div style="margin-bottom:6px;"></div>`;
+                const subtotalHTML = `<div class="summary-subtotal"><span>소계 (${gName})</span><span>${fmt(g.subtotal)}</span></div>`;
                 return `<div class="summary-group-title">${gName}</div>${itemsHTML}${subtotalHTML}`;
             }).join('');
         }
@@ -543,6 +570,20 @@
         document.getElementById('totalExVat').textContent = fmt(total);
         document.getElementById('vatAmount').textContent = fmt(vat);
         document.getElementById('totalIncVat').textContent = fmt(totalWithVat);
+
+        // 각 카드 소계 업데이트
+        const cardMap = { '적합성평가': 'emc', '공급자적합성': 'soc', '대기전력저감프로그램': 'standby', 'TTA Tested': 'tta' };
+        groupOrder.forEach(gName => {
+            const key = cardMap[gName];
+            const el = document.getElementById('cst_' + key);
+            const valEl = document.getElementById('cstv_' + key);
+            if (groups[gName].subtotal > 0) {
+                el.classList.remove('hidden');
+                valEl.textContent = fmt(groups[gName].subtotal);
+            } else {
+                el.classList.add('hidden');
+            }
+        });
 
         return { groups, activeGroups, total, vat, totalWithVat };
     }
